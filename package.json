@@ -178,7 +178,7 @@
     }
   },
   "dependencies": {
-    "@lumine-code/sofistik-language-server": "github:lumine-code/sofistik-language-server#7c0bb344e80f6294e89f8570d277012eda5098ed"
+    "@lumine-code/sofistik-language-server": "github:lumine-code/sofistik-language-server#38e02ca933ecc925c442ff653bfcf76bd94c8a9d"
   },
   "overrides": {
     "eslint@^10.16.0": {
