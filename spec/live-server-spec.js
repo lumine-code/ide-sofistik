@@ -283,7 +283,7 @@ describe("ide-sofistik bundled language server", () => {
     }
   });
 
-  it("switches COMPOSITE completions between 2026.8 and 2027 as sofistik.def changes", async () => {
+  it("switches COMPOSITE completions between 2026 and 2027 as sofistik.def changes", async () => {
     const definition = path.join(directory, "sofistik.def");
     const commands = async () => {
       const result = await client.request("textDocument/completion", positionParams(uri, 1, 0));
