@@ -283,6 +283,27 @@ describe("ide-sofistik bundled language server", () => {
     }
   });
 
+  it("switches COMPOSITE completions between 2026.8 and 2027 as sofistik.def changes", async () => {
+    const definition = path.join(directory, "sofistik.def");
+    const commands = async () => {
+      const result = await client.request("textDocument/completion", positionParams(uri, 1, 0));
+      return itemsOf(result).map(({ label }) => label);
+    };
+    await client.start();
+    client.open(uri, "+PROG COMPOSITE\n\nEND\n");
+    const previous = await commands();
+    expect(previous).toContain("MLAW");
+    expect(previous).not.toContain("RREF");
+
+    fs.writeFileSync(definition, "SOF_VERSION = 2027\n");
+    client.notify("workspace/didChangeWatchedFiles", {
+      changes: [{ uri: fileUri(definition), type: 2 }],
+    });
+    const current = await commands();
+    expect(current).toContain("MLAW");
+    expect(current).toContain("RREF");
+  });
+
   it("shows complete ordered LC and TRAI record keys from each file's release and language", async () => {
     const english = path.join(directory, "records-en");
     const german = path.join(directory, "records-de");
