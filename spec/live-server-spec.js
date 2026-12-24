@@ -171,6 +171,19 @@ describe("ide-sofistik bundled language server", () => {
     expect(Array.isArray(report.items)).toBe(true);
   });
 
+  it("finds the loop counter used inside a formatted RSET label", async () => {
+    const label = "rset 'C#(#i+1)'";
+    await client.start();
+    client.open(uri, `+PROG SOFIMSHA\nLOOP#i 4\n${label}\nENDLOOP\nEND\n`);
+    const definition = await client.request(
+      "textDocument/definition",
+      positionParams(uri, 2, label.indexOf("#i") + 1),
+    );
+    expect(definition).toEqual([
+      { uri, range: { start: { line: 1, character: 5 }, end: { line: 1, character: 6 } } },
+    ]);
+  });
+
   it("advances positional GRP slots and leaves quoted enum values to string highlighting", async () => {
     const records = ["GRP NUMB 57 OFF SPRI", "GRP NUMB 58 OPTI 'OFF' ETYP 'SPRI'"];
     const source = ["+PROG WING", ...records, "END", ""].join("\n");
