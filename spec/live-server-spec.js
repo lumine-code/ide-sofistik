@@ -184,6 +184,21 @@ describe("ide-sofistik bundled language server", () => {
     ]);
   });
 
+  it("reports a previous iteration read only when the first iteration can reach it", async () => {
+    const source =
+      "+PROG TEMPLATE\nLOOP#i 4\nIF #i>0\nLET#x #prev(1)\nENDIF\n" +
+      "LOOP#j 2\nLET#prev(#j) #j+1\nENDLOOP\nENDLOOP\nEND\n";
+    await client.start();
+    client.open(uri, source);
+    const warnings = async () => {
+      const report = await client.request("textDocument/diagnostic", { textDocument: { uri } });
+      return report.items.filter(({ code }) => code === "G101");
+    };
+    expect(await warnings()).toEqual([]);
+    client.change(uri, source.replace("#i>0", "#i>=0"));
+    expect((await warnings()).map(({ range }) => range.start.line)).toEqual([3]);
+  });
+
   it("advances positional GRP slots and leaves quoted enum values to string highlighting", async () => {
     const records = ["GRP NUMB 57 OFF SPRI", "GRP NUMB 58 OPTI 'OFF' ETYP 'SPRI'"];
     const source = ["+PROG WING", ...records, "END", ""].join("\n");
