@@ -1,68 +1,28 @@
 const { serverContext } = require("./server-context");
-const { spawn } = require("child_process");
-const { createRequire } = require("node:module");
 const path = require("path");
 const { pathToFileURL } = require("url");
 
-const requireIde = createRequire(
-  path.join(lumine.packages.resolvePackagePath("ide"), "package.json"),
+const { LspTestClient } = require(
+  path.join(lumine.packages.resolvePackagePath("ide"), "spec", "helpers", "live-lsp-client"),
 );
-const { configurationContext, workspaceConfiguration } = requireIde(
-  "./lib/workspace-configuration",
-);
-const { createMessageConnection, StreamMessageReader, StreamMessageWriter } =
-  requireIde("vscode-jsonrpc/node");
 
-const withTimeout = (promise, label, timeout = 10000) => {
-  let timer;
-  return Promise.race([
-    promise,
-    new Promise((_resolve, reject) => {
-      timer = setTimeout(() => reject(new Error(`${label} timed out`)), timeout);
-    }),
-  ]).finally(() => clearTimeout(timer));
-};
-
-class LiveLspClient {
+class LiveLspClient extends LspTestClient {
   constructor(adapter, rootPath) {
-    this.adapter = adapter;
-    this.rootPath = rootPath;
-    this.notifications = [];
+    super(adapter, rootPath, { shutdownTimeout: 2000, exitTimeout: 2000, killTimeout: 2000 });
     this.registrations = [];
     this.progressRequests = [];
-    this.stderr = "";
-  }
-
-  configurationContext() {
-    return configurationContext(this.rootPath, this.launch, this.session);
-  }
-
-  configuration(items) {
-    return workspaceConfiguration(this.adapter, items, this.configurationContext());
   }
 
   async start() {
     const launch = await this.adapter.resolveServer(serverContext({ rootPath: this.rootPath }));
-    this.launch = launch;
+
     if (!launch) throw new Error("SOFiSTiK server entry is unavailable");
-    this.child = spawn(launch.command, launch.args, {
-      cwd: launch.cwd,
-      env: { ...process.env, ...launch.env },
-      shell: false,
-      windowsHide: true,
-      stdio: ["pipe", "pipe", "pipe"],
-    });
-    this.exited = new Promise((resolve) => this.child.once("exit", resolve));
-    this.child.stderr.on("data", (chunk) => (this.stderr += chunk.toString()));
-    this.connection = createMessageConnection(
-      new StreamMessageReader(this.child.stdout),
-      new StreamMessageWriter(this.child.stdin),
-    );
-    this.connection.onNotification((method, params) => this.notifications.push({ method, params }));
+    this.connect(launch, { cwd: launch.cwd });
+
     this.connection.onNotification("$/progress", (params) =>
       this.notifications.push({ method: "$/progress", params }),
     );
-    this.connection.onRequest("workspace/configuration", ({ items }) => this.configuration(items));
+
     this.connection.onRequest("client/registerCapability", ({ registrations }) => {
       this.registrations.push(...registrations);
       return null;
@@ -116,29 +76,10 @@ class LiveLspClient {
     return initialized;
   }
 
-  request(method, params) {
-    return withTimeout(this.connection.sendRequest(method, params), `${method}: ${this.stderr}`);
-  }
-
-  notify(method, params) {
-    return this.connection.sendNotification(method, params);
-  }
-
   open(uri, text, version = 1) {
     this.notify("textDocument/didOpen", {
       textDocument: { uri, languageId: "sofistik", version, text },
     });
-  }
-
-  change(uri, text, version = 2) {
-    this.notify("textDocument/didChange", {
-      textDocument: { uri, version },
-      contentChanges: [{ text }],
-    });
-  }
-
-  closeDocument(uri) {
-    this.notify("textDocument/didClose", { textDocument: { uri } });
   }
 
   diagnostics(uri) {
@@ -156,20 +97,6 @@ class LiveLspClient {
       timeout,
       20,
     );
-  }
-
-  async stop() {
-    if (!this.child) return;
-    try {
-      await withTimeout(this.connection.sendRequest("shutdown"), "shutdown", 2000);
-      this.notify("exit");
-      await withTimeout(this.exited, "server exit", 2000);
-    } catch {
-      this.child.kill();
-      await withTimeout(this.exited, "forced server exit", 2000);
-    } finally {
-      this.connection?.dispose();
-    }
   }
 }
 
