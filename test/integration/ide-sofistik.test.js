@@ -1,6 +1,5 @@
 const { describe, beforeEach, mock, afterEach, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { isDeepStrictEqual } = require("node:util");
 const specDirectory = require("node:path").resolve(__dirname, "../../spec");
 const { serverContext } = require("../../spec/helpers/server-context");
 const fs = require("fs");
@@ -177,11 +176,7 @@ describe("ide-sofistik adapter", () => {
     const result = { getModel: () => dispatched };
     const closest = mock.fn(() => result);
     await main.readCalculationDiagnostics({ target: { closest } });
-    assert.ok(
-      closest.mock.calls.some((call) =>
-        isDeepStrictEqual(call.arguments, ["lumine-text-editor:not([mini])"]),
-      ),
-    );
+    globalThis.assertCalledWith(closest, "lumine-text-editor:not([mini])");
     assert.equal(service.requestForDocument.mock.calls.at(-1).arguments[0], dispatched);
   });
 
@@ -243,13 +238,10 @@ describe("ide-sofistik adapter", () => {
       throw failure;
     });
     await main.readCalculationDiagnostics();
-    assert.ok(
-      lumine.notifications.addWarning.mock.calls.some((call) =>
-        isDeepStrictEqual(call.arguments, [
-          "Unable to read SOFiSTiK calculation diagnostics",
-          { detail: "No calculation log exists", dismissable: true },
-        ]),
-      ),
+    globalThis.assertCalledWith(
+      lumine.notifications.addWarning,
+      "Unable to read SOFiSTiK calculation diagnostics",
+      { detail: "No calculation log exists", dismissable: true },
     );
   });
 

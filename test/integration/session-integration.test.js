@@ -5,15 +5,7 @@ const os = require("os");
 const path = require("path");
 const { pathToFileURL } = require("url");
 
-const until = async (check, label) => {
-  const deadline = Date.now() + 15000;
-  while (Date.now() < deadline) {
-    const result = await check();
-    if (result) return result;
-    await new Promise((resolve) => setTimeout(resolve, 25));
-  }
-  throw new Error(`${label} timed out`);
-};
+const until = (check, label) => globalThis.conditionPromise(check, label, 15000, 25);
 
 describe("ide-sofistik IDE sessions", () => {
   let service, root, editors, previousPaths;

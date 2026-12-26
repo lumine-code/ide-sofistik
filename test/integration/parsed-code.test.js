@@ -1,6 +1,5 @@
 const { describe, beforeEach, mock, afterEach, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { isDeepStrictEqual } = require("node:util");
 const specDirectory = require("node:path").resolve(__dirname, "../../spec");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
@@ -62,12 +61,8 @@ describe("ide-sofistik parsed code", () => {
       arguments: [{ uri: document.uri }],
     });
     assert.equal(options.signal.aborted, false);
-    assert.ok(
-      parsed.setText.mock.calls.some((call) => isDeepStrictEqual(call.arguments, [result.text])),
-    );
-    assert.ok(
-      parsed.setGrammar.mock.calls.some((call) => isDeepStrictEqual(call.arguments, [grammar])),
-    );
+    globalThis.assertCalledWith(parsed.setText, result.text);
+    globalThis.assertCalledWith(parsed.setGrammar, grammar);
     assert.equal(lumine.notifications.addWarning.mock.callCount(), 0);
   });
   it("uses the hub's untitled URI without requiring a saved source", async () => {
@@ -82,11 +77,7 @@ describe("ide-sofistik parsed code", () => {
     const result = { getModel: () => editor };
     const closest = mock.fn(() => result);
     assert.equal(await main.openParsedCode({ target: { closest } }), parsed);
-    assert.ok(
-      closest.mock.calls.some((call) =>
-        isDeepStrictEqual(call.arguments, ["lumine-text-editor:not([mini])"]),
-      ),
-    );
+    globalThis.assertCalledWith(closest, "lumine-text-editor:not([mini])");
     assert.equal(service.requestForDocument.mock.calls.at(-1).arguments[0], editor);
   });
   it("returns quietly without a surface and explains a wrong grammar", async () => {
@@ -102,17 +93,15 @@ describe("ide-sofistik parsed code", () => {
   it("explains a missing IDE service or server", async () => {
     service.requestForDocument.mock.mockImplementation(async () => null);
     assert.equal(await main.openParsedCode(), null);
-    assert.ok(
-      lumine.notifications.addWarning.mock.calls.some((call) =>
-        isDeepStrictEqual(call.arguments, ["The SOFiSTiK language server is unavailable."]),
-      ),
+    globalThis.assertCalledWith(
+      lumine.notifications.addWarning,
+      "The SOFiSTiK language server is unavailable.",
     );
     edge.dispose();
     assert.equal(await main.openParsedCode(), null);
-    assert.ok(
-      lumine.notifications.addWarning.mock.calls.some((call) =>
-        isDeepStrictEqual(call.arguments, ["Enable ide to open SOFiSTiK parsed code."]),
-      ),
+    globalThis.assertCalledWith(
+      lumine.notifications.addWarning,
+      "Enable ide to open SOFiSTiK parsed code.",
     );
   });
   for (const invalid of [{ uri: "untitled:another.dat" }, { version: 2 }]) {
@@ -140,17 +129,14 @@ describe("ide-sofistik parsed code", () => {
   it("opens an incomplete expansion when uncertainty metadata is unavailable", async () => {
     result.complete = false;
     assert.equal(await main.openParsedCode(), parsed);
-    assert.ok(
-      lumine.notifications.addWarning.mock.calls.some((call) =>
-        isDeepStrictEqual(call.arguments, [
-          "The SOFiSTiK preprocessor expansion is incomplete.",
-          {
-            detail:
-              "Some input could not be resolved, a directive is unsupported, or an expansion limit was reached.",
-            dismissable: true,
-          },
-        ]),
-      ),
+    globalThis.assertCalledWith(
+      lumine.notifications.addWarning,
+      "The SOFiSTiK preprocessor expansion is incomplete.",
+      {
+        detail:
+          "Some input could not be resolved, a directive is unsupported, or an expansion limit was reached.",
+        dismissable: true,
+      },
     );
   });
   it("preserves runtime APPLY input without an incomplete preprocessor warning", async () => {
@@ -160,9 +146,7 @@ describe("ide-sofistik parsed code", () => {
       { kind: "apply", start: result.text.indexOf("+apply"), end: result.text.length },
     ];
     assert.equal(await main.openParsedCode(), parsed);
-    assert.ok(
-      parsed.setText.mock.calls.some((call) => isDeepStrictEqual(call.arguments, [result.text])),
-    );
+    globalThis.assertCalledWith(parsed.setText, result.text);
     assert.equal(lumine.notifications.addWarning.mock.callCount(), 0);
   });
   it("warns about incomplete preprocessing alongside runtime APPLY input", async () => {
@@ -173,17 +157,14 @@ describe("ide-sofistik parsed code", () => {
       { kind: "apply", start: 0, end: result.text.length },
     ];
     assert.equal(await main.openParsedCode(), parsed);
-    assert.ok(
-      lumine.notifications.addWarning.mock.calls.some((call) =>
-        isDeepStrictEqual(call.arguments, [
-          "The SOFiSTiK preprocessor expansion is incomplete.",
-          {
-            detail:
-              "Some input could not be resolved, a directive is unsupported, or an expansion limit was reached.",
-            dismissable: true,
-          },
-        ]),
-      ),
+    globalThis.assertCalledWith(
+      lumine.notifications.addWarning,
+      "The SOFiSTiK preprocessor expansion is incomplete.",
+      {
+        detail:
+          "Some input could not be resolved, a directive is unsupported, or an expansion limit was reached.",
+        dismissable: true,
+      },
     );
   });
   it("reports a stale source rejected by the hub", async () => {
@@ -192,12 +173,9 @@ describe("ide-sofistik parsed code", () => {
       throw failure;
     });
     assert.equal(await main.openParsedCode(), null);
-    assert.ok(
-      lumine.notifications.addWarning.mock.calls.some((call) =>
-        isDeepStrictEqual(call.arguments, [
-          "The SOFiSTiK source changed while its parsed code was being prepared.",
-        ]),
-      ),
+    globalThis.assertCalledWith(
+      lumine.notifications.addWarning,
+      "The SOFiSTiK source changed while its parsed code was being prepared.",
     );
   });
   it("reports a server error without opening an editor", async () => {
@@ -207,13 +185,10 @@ describe("ide-sofistik parsed code", () => {
     });
     assert.equal(await main.openParsedCode(), null);
     assert.equal(lumine.workspace.buildTextEditor.mock.callCount(), 0);
-    assert.ok(
-      lumine.notifications.addWarning.mock.calls.some((call) =>
-        isDeepStrictEqual(call.arguments, [
-          "Unable to open SOFiSTiK parsed code",
-          { detail: "Expansion failed.", dismissable: true },
-        ]),
-      ),
+    globalThis.assertCalledWith(
+      lumine.notifications.addWarning,
+      "Unable to open SOFiSTiK parsed code",
+      { detail: "Expansion failed.", dismissable: true },
     );
   });
   it("destroys the new editor if its source changes while it opens", async () => {
