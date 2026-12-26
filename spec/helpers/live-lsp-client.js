@@ -149,14 +149,13 @@ class LiveLspClient {
       .map(({ params }) => params);
   }
 
-  async waitFor(check, label) {
-    const deadline = Date.now() + 10000;
-    while (Date.now() < deadline) {
-      const result = await check();
-      if (result) return result;
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    }
-    throw new Error(`${label} timed out: ${this.stderr}`);
+  waitFor(check, label, timeout = 10000) {
+    return globalThis.conditionPromise(
+      check,
+      () => label + "; stderr: " + this.stderr,
+      timeout,
+      20,
+    );
   }
 
   async stop() {
