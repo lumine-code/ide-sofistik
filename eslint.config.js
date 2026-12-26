@@ -28,8 +28,7 @@ module.exports = [
     rules: { "n/no-unpublished-require": "off", "n/no-extraneous-require": "off" },
   },
   {
-    files: ["spec/**"],
-    languageOptions: { globals: { ...globals.jasmine } },
+    files: ["spec/**", "test/**"],
     rules: {
       "n/no-missing-require": "off",
       "n/no-unpublished-require": "off",
