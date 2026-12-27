@@ -178,6 +178,6 @@
     }
   },
   "dependencies": {
-    "@lumine-code/sofistik-language-server": "github:lumine-code/sofistik-language-server#b5c73e6fdd88c00985bd5532b869365d268a6e80"
+    "@lumine-code/sofistik-language-server": "github:lumine-code/sofistik-language-server#6091345231486902ffeb6806c260be1b6b24aa53"
   }
 }
