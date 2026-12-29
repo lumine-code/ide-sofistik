@@ -135,7 +135,7 @@ describe("ide-sofistik parsed code", () => {
       {
         detail:
           "Some input could not be resolved, a directive is unsupported, or an expansion limit was reached.",
-        dismissable: true,
+        persistent: true,
       },
     );
   });
@@ -163,7 +163,7 @@ describe("ide-sofistik parsed code", () => {
       {
         detail:
           "Some input could not be resolved, a directive is unsupported, or an expansion limit was reached.",
-        dismissable: true,
+        persistent: true,
       },
     );
   });
@@ -188,7 +188,7 @@ describe("ide-sofistik parsed code", () => {
     globalThis.assertCalledWith(
       lumine.notifications.addWarning,
       "Unable to open SOFiSTiK parsed code",
-      { detail: "Expansion failed.", dismissable: true },
+      { detail: "Expansion failed.", persistent: true },
     );
   });
   it("destroys the new editor if its source changes while it opens", async () => {

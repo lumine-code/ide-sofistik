@@ -241,7 +241,7 @@ describe("ide-sofistik adapter", () => {
     globalThis.assertCalledWith(
       lumine.notifications.addWarning,
       "Unable to read SOFiSTiK calculation diagnostics",
-      { detail: "No calculation log exists", dismissable: true },
+      { detail: "No calculation log exists", persistent: true },
     );
   });
 
